@@ -114,7 +114,7 @@ validate_truncation <- function(visits, settings = qc_config(),
   stage <- stage[responder %in% pigs, .(responder, start_date, end_date)]
 
   # one job = one setting x scenario x repetition x group of truncated pigs
-  set.seed(seed)
+  local_seed(seed)
   n_groups <- max(2L, round(1 / share))
   splits <- lapply(seq_len(reps), function(r) {
     split(sample(pigs), rep_len(seq_len(n_groups), length(pigs)))

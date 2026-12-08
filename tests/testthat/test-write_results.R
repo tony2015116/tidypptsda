@@ -22,6 +22,7 @@ test_that("write_results works for a single step and rejects other input", {
   dir <- withr::local_tempdir()
   out <- write_results(w, dir, farm = "x", verbose = 0)
   expect_setequal(out$table, c("per_pig", "daily", "removed", "settings"))
+  expect_error(write_results(w), "dir")
   expect_error(write_results(list(), dir), "run_pipeline")
   expect_error(write_results(w, dir, farm = ""), "farm")
 })

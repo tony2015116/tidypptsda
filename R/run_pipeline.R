@@ -31,11 +31,9 @@ run_pipeline <- function(data, station = NULL, qc = qc_config(), breeds = NULL,
   t0 <- Sys.time()
   # numbered steps: prep, weight, ADG, feeder errors, ADFI, FCR
   old <- options(tidypptsda.steps = 6L)
+  on.exit(options(old), add = TRUE)
   .ppt_state$step <- 0L
-  on.exit({
-    options(old)
-    .ppt_state$step <- 0L
-  }, add = TRUE)
+  on.exit(.ppt_state$step <- 0L, add = TRUE)
   if (ppt_verbose() >= 1L) {
     cli::cli_rule(left = "tidypptsda {utils::packageVersion('tidypptsda')} \u00b7 run_pipeline",
                   right = "stage {qc$stage_range[1]}-{qc$stage_range[2]} kg")

@@ -340,6 +340,28 @@ local_cores <- function(cores, envir = parent.frame()) {
   invisible(cores)
 }
 
+# Set the random seed until the calling function exits, then restore the
+# user's random number state (or remove it if there was none).
+local_seed <- function(seed, envir = parent.frame()) {
+  old <- if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+    get(".Random.seed", envir = globalenv(), inherits = FALSE)
+  }
+  do.call(on.exit, list(bquote(restore_seed(.(old))), add = TRUE), envir = envir)
+  set.seed(seed)
+  invisible(seed)
+}
+
+restore_seed <- function(old) {
+  if (is.null(old)) {
+    if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+      rm(".Random.seed", envir = globalenv())
+    }
+  } else {
+    assign(".Random.seed", old, envir = globalenv())
+  }
+  invisible(NULL)
+}
+
 # Apply `fun` to each pig. Errors are recorded in `failed` and the pig is
 # skipped; warnings are recorded in `warnings` and muffled.
 # `fun` must return a data.frame (or NULL to drop the pig silently).

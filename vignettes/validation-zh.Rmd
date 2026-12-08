@@ -10,7 +10,7 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 knitr::opts_chunk$set(eval = identical(Sys.getenv("NOT_CRAN"), "true"))
-options(width = 100)
+old_options <- options(width = 100)
 ```
 
 ```{r setup, message = FALSE}
@@ -320,3 +320,7 @@ fwrite(vt$summary, "验证_整体截断.csv", bom = TRUE)
 - `validate_weight_fill()` 隐藏的是整天的记录，与真实缺失（不进站、耳标脱落）相同；但被隐藏的日子是随机选的，而真实缺失可能与猪的状态有关。
 - `validate_adg()` 的截断检验以同一模型用全部数据算出的 ADG 为参照，衡量的是稳定性；如果全部数据本身就需要外推，参照值也带有外推误差。
 - `validate_truncation()` 同样以全部数据的结果为参照，而不是未知的真值；它只用测定区间被完整覆盖的猪，这些猪不一定能代表进站晚、出栏早的猪。
+
+```{r, include = FALSE, eval = TRUE}
+options(old_options)
+```

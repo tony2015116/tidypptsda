@@ -426,6 +426,28 @@ local_cores <- function(cores, envir = parent.frame()) {
   invisible(cores)
 }
 
+# Set the random seed until the calling function exits, then restore the
+# user's random number state (or remove it if there was none).
+local_seed <- function(seed, envir = parent.frame()) {
+  old <- if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+    get(".Random.seed", envir = globalenv(), inherits = FALSE)
+  }
+  do.call(on.exit, list(bquote(restore_seed(.(old))), add = TRUE), envir = envir)
+  set.seed(seed)
+  invisible(seed)
+}
+
+restore_seed <- function(old) {
+  if (is.null(old)) {
+    if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+      rm(".Random.seed", envir = globalenv())
+    }
+  } else {
+    assign(".Random.seed", old, envir = globalenv())
+  }
+  invisible(NULL)
+}
+
 # Apply `fun` to each pig. Errors are recorded in `failed` and the pig is
 # skipped; warnings are recorded in `warnings` and muffled.
 # `fun` must return a data.frame (or NULL to drop the pig silently).
@@ -835,6 +857,20 @@ test_that("PSOCK workers need the installed package", {
   } else {
     expect_error(check_psock(), "load_all")
   }
+})
+
+test_that("local_seed restores the user's random number state", {
+  f <- function() {
+    local_seed(42)
+    stats::runif(1)
+  }
+  set.seed(7)
+  expected <- { stats::runif(1); stats::runif(1) }
+  set.seed(7)
+  stats::runif(1)
+  a <- f()
+  expect_identical(stats::runif(1), expected)
+  expect_identical(a, f())
 })
 ```
 
@@ -6053,11 +6089,9 @@ run_pipeline <- function(data, station = NULL, qc = qc_config(), breeds = NULL,
   t0 <- Sys.time()
   # numbered steps: prep, weight, ADG, feeder errors, ADFI, FCR
   old <- options(tidypptsda.steps = 6L)
+  on.exit(options(old), add = TRUE)
   .ppt_state$step <- 0L
-  on.exit({
-    options(old)
-    .ppt_state$step <- 0L
-  }, add = TRUE)
+  on.exit(.ppt_state$step <- 0L, add = TRUE)
   if (ppt_verbose() >= 1L) {
     cli::cli_rule(left = "tidypptsda {utils::packageVersion('tidypptsda')} \u00b7 run_pipeline",
                   right = "stage {qc$stage_range[1]}-{qc$stage_range[2]} kg")
@@ -6211,8 +6245,8 @@ Write all result tables to CSV files.
 #'
 #' @param x Result of [run_pipeline()], or of [clean_weight()],
 #'   [calc_adg()], [calc_adfi()] or [calc_fcr()].
-#' @param dir Folder to write to (created if needed). Default: working
-#'   directory.
+#' @param dir Folder to write to (created if needed). No default: give
+#'   the folder explicitly, e.g. `file.path(tempdir(), "results")`.
 #' @param farm Farm or station code used as file name prefix.
 #' @param date Date in the file names. Default: today.
 #' @param bom Write a UTF-8 byte order mark (for Excel). Default `TRUE`.
@@ -6239,9 +6273,12 @@ Write all result tables to CSV files.
 #' out <- write_results(res, dir = file.path(tempdir(), "results"), farm = "demo")
 #' out
 #' unlink(file.path(tempdir(), "results"), recursive = TRUE)
-write_results <- function(x, dir = ".", farm = "farm", date = Sys.Date(),
+write_results <- function(x, dir, farm = "farm", date = Sys.Date(),
                           bom = TRUE, verbose = 1) {
   local_verbose(verbose)
+  if (missing(dir) || !is.character(dir) || length(dir) != 1L || !nzchar(dir)) {
+    cli::cli_abort("{.arg dir} must be a folder path, e.g. {.code file.path(tempdir(), \"results\")}.")
+  }
   if (!is.character(farm) || length(farm) != 1L || !nzchar(farm)) {
     cli::cli_abort("{.arg farm} must be a single non-empty string.")
   }
@@ -6302,6 +6339,7 @@ test_that("write_results works for a single step and rejects other input", {
   dir <- withr::local_tempdir()
   out <- write_results(w, dir, farm = "x", verbose = 0)
   expect_setequal(out$table, c("per_pig", "daily", "removed", "settings"))
+  expect_error(write_results(w), "dir")
   expect_error(write_results(list(), dir), "run_pipeline")
   expect_error(write_results(w, dir, farm = ""), "farm")
 })
@@ -6887,7 +6925,7 @@ validate_outliers <- function(visits, qc = qc_config(),
               paste("reference:", reference))
   ph <- ppt_phases(3L)
 
-  set.seed(seed)
+  local_seed(seed)
   ref <- NULL
   clean <- NULL
   # the clean records: kept by qc (and by every method for "consensus")
@@ -7127,7 +7165,7 @@ validate_adg <- function(weight, models = c("poly1", "poly2", "poly3", "gompertz
   ppt_step("Validating growth curves")
   ph <- ppt_phases(3L)
 
-  set.seed(seed)
+  local_seed(seed)
   kept <- sample_pigs(weight$per_pig[status != "removed", responder], max_pigs)
   rec <- weight$records[outlier == FALSE & responder %in% kept,
                         .(responder, date, entry_time, weight)]
@@ -7332,7 +7370,7 @@ validate_weight_fill <- function(weight, methods = c("linear", "poly1", "poly2",
   ppt_step("Validating weight fill methods")
   ph <- ppt_phases(4L)
 
-  set.seed(seed)
+  local_seed(seed)
   kept <- sample_pigs(weight$per_pig[status != "removed", responder], max_pigs)
   rec <- weight$records[outlier == FALSE & responder %in% kept,
                         .(responder, date, entry_time, weight)]
@@ -7522,7 +7560,7 @@ validate_adfi <- function(adfi, weight = NULL, methods = c("loess_pop", "loess_l
   if (length(pigs) < 3L) {
     cli::cli_abort("Only {length(pigs)} pig{?s} with coverage >= {min_coverage}; lower {.arg min_coverage}.")
   }
-  set.seed(seed)
+  local_seed(seed)
   pigs <- sample_pigs(pigs, max_pigs)
   d <- adfi$daily[responder %in% pigs & in_stage == TRUE,
                   .(responder, date, seq_days, bw, in_stage, dfi, state)]
@@ -8038,7 +8076,7 @@ validate_truncation <- function(visits, settings = qc_config(),
   stage <- stage[responder %in% pigs, .(responder, start_date, end_date)]
 
   # one job = one setting x scenario x repetition x group of truncated pigs
-  set.seed(seed)
+  local_seed(seed)
   n_groups <- max(2L, round(1 / share))
   splits <- lapply(seq_len(reps), function(r) {
     split(sample(pigs), rep_len(seq_len(n_groups), length(pigs)))

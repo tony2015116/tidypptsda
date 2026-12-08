@@ -6,7 +6,7 @@
 \usage{
 write_results(
   x,
-  dir = ".",
+  dir,
   farm = "farm",
   date = Sys.Date(),
   bom = TRUE,
@@ -17,8 +17,8 @@ write_results(
 \item{x}{Result of \code{\link[=run_pipeline]{run_pipeline()}}, or of \code{\link[=clean_weight]{clean_weight()}},
 \code{\link[=calc_adg]{calc_adg()}}, \code{\link[=calc_adfi]{calc_adfi()}} or \code{\link[=calc_fcr]{calc_fcr()}}.}
 
-\item{dir}{Folder to write to (created if needed). Default: working
-directory.}
+\item{dir}{Folder to write to (created if needed). No default: give
+the folder explicitly, e.g. \code{file.path(tempdir(), "results")}.}
 
 \item{farm}{Farm or station code used as file name prefix.}
 
