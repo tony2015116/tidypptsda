@@ -10,7 +10,7 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 knitr::opts_chunk$set(eval = identical(Sys.getenv("NOT_CRAN"), "true"))
-options(width = 100)
+old_options <- options(width = 100)
 ```
 
 ```{r setup, message = FALSE}
@@ -440,3 +440,7 @@ fwrite(vt$summary, "验证_整体截断.csv", bom = TRUE)
 
 **结果和[《方法验证》](validation-zh.html)里的数字不一样？**
 那篇文章用的是包里的示例数据（二三十头猪）；你的批次猪数、站型、进站体重都不同，结论可能不同，这正是要在自己的数据上验证的原因。
+
+```{r, include = FALSE, eval = TRUE}
+options(old_options)
+```

@@ -8,8 +8,8 @@
 #'
 #' @param x Result of [run_pipeline()], or of [clean_weight()],
 #'   [calc_adg()], [calc_adfi()] or [calc_fcr()].
-#' @param dir Folder to write to (created if needed). Default: working
-#'   directory.
+#' @param dir Folder to write to (created if needed). No default: give
+#'   the folder explicitly, e.g. `file.path(tempdir(), "results")`.
 #' @param farm Farm or station code used as file name prefix.
 #' @param date Date in the file names. Default: today.
 #' @param bom Write a UTF-8 byte order mark (for Excel). Default `TRUE`.
@@ -36,9 +36,12 @@
 #' out <- write_results(res, dir = file.path(tempdir(), "results"), farm = "demo")
 #' out
 #' unlink(file.path(tempdir(), "results"), recursive = TRUE)
-write_results <- function(x, dir = ".", farm = "farm", date = Sys.Date(),
+write_results <- function(x, dir, farm = "farm", date = Sys.Date(),
                           bom = TRUE, verbose = 1) {
   local_verbose(verbose)
+  if (missing(dir) || !is.character(dir) || length(dir) != 1L || !nzchar(dir)) {
+    cli::cli_abort("{.arg dir} must be a folder path, e.g. {.code file.path(tempdir(), \"results\")}.")
+  }
   if (!is.character(farm) || length(farm) != 1L || !nzchar(farm)) {
     cli::cli_abort("{.arg farm} must be a single non-empty string.")
   }

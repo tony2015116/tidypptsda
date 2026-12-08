@@ -93,7 +93,7 @@ validate_outliers <- function(visits, qc = qc_config(),
               paste("reference:", reference))
   ph <- ppt_phases(3L)
 
-  set.seed(seed)
+  local_seed(seed)
   ref <- NULL
   clean <- NULL
   # the clean records: kept by qc (and by every method for "consensus")
@@ -333,7 +333,7 @@ validate_adg <- function(weight, models = c("poly1", "poly2", "poly3", "gompertz
   ppt_step("Validating growth curves")
   ph <- ppt_phases(3L)
 
-  set.seed(seed)
+  local_seed(seed)
   kept <- sample_pigs(weight$per_pig[status != "removed", responder], max_pigs)
   rec <- weight$records[outlier == FALSE & responder %in% kept,
                         .(responder, date, entry_time, weight)]
@@ -538,7 +538,7 @@ validate_weight_fill <- function(weight, methods = c("linear", "poly1", "poly2",
   ppt_step("Validating weight fill methods")
   ph <- ppt_phases(4L)
 
-  set.seed(seed)
+  local_seed(seed)
   kept <- sample_pigs(weight$per_pig[status != "removed", responder], max_pigs)
   rec <- weight$records[outlier == FALSE & responder %in% kept,
                         .(responder, date, entry_time, weight)]
@@ -728,7 +728,7 @@ validate_adfi <- function(adfi, weight = NULL, methods = c("loess_pop", "loess_l
   if (length(pigs) < 3L) {
     cli::cli_abort("Only {length(pigs)} pig{?s} with coverage >= {min_coverage}; lower {.arg min_coverage}.")
   }
-  set.seed(seed)
+  local_seed(seed)
   pigs <- sample_pigs(pigs, max_pigs)
   d <- adfi$daily[responder %in% pigs & in_stage == TRUE,
                   .(responder, date, seq_days, bw, in_stage, dfi, state)]

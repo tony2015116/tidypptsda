@@ -95,3 +95,17 @@ test_that("PSOCK workers need the installed package", {
     expect_error(check_psock(), "load_all")
   }
 })
+
+test_that("local_seed restores the user's random number state", {
+  f <- function() {
+    local_seed(42)
+    stats::runif(1)
+  }
+  set.seed(7)
+  expected <- { stats::runif(1); stats::runif(1) }
+  set.seed(7)
+  stats::runif(1)
+  a <- f()
+  expect_identical(stats::runif(1), expected)
+  expect_identical(a, f())
+})
